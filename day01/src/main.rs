@@ -1,12 +1,13 @@
 use std::fmt::Display;
 use std::time::Instant;
 
-use aoc_common::{format_duration, get_input, tracing_init};
+use aoc_common::{format_duration, get_input_as_int, tracing_init};
+use itertools::Itertools;
 
 fn main() {
     tracing_init();
 
-    let input = get_input("day01.txt");
+    let input: Vec<u64> = get_input_as_int("day01.txt");
 
     let start = Instant::now();
 
@@ -20,55 +21,98 @@ fn main() {
 }
 
 #[tracing::instrument(skip_all)]
-fn solve(_input: &[String]) -> (impl Display, impl Display) {
-    let p1 = 0;
-    let p2 = 0;
+fn solve(input: &[u64]) -> (impl Display, impl Display) {
+    let p1 = find_most_common(input);
+    let p2 = find_least_common(input);
 
     (p1, p2)
 }
 
+fn find_most_common(input: &[u64]) -> u64 {
+    input
+        .iter()
+        .counts()
+        .iter()
+        .sorted_by(|a, b| Ord::cmp(a.1, b.1))
+        .rev()
+        .take(3)
+        .fold(1u64, |a, (&k, _)| a * k)
+}
+
+fn find_least_common(input: &[u64]) -> u64 {
+    input
+        .iter()
+        .counts()
+        .iter()
+        .sorted_by(|a, b| Ord::cmp(a.1, b.1))
+        .take(3)
+        .fold(1u64, |a, (&k, _)| a * k)
+}
+
 #[cfg(test)]
 mod tests {
-    use aoc_common::parse_test_input;
+    use aoc_common::parse_test_input_as_int;
     use rstest::{fixture, rstest};
 
     use super::*;
 
     #[fixture]
-    fn test_input() -> Vec<String> {
-        parse_test_input("")
+    fn test_input() -> Vec<u64> {
+        parse_test_input_as_int(
+            "57
+57
+55
+57
+76
+78
+57
+45
+43
+78
+43
+76
+43
+78
+57
+45
+57
+76
+43
+43
+76",
+        )
     }
 
     #[fixture]
-    fn puzzle_input() -> Vec<String> {
-        get_input("day01.txt")
+    fn puzzle_input() -> Vec<u64> {
+        get_input_as_int("day01.txt")
     }
 
     #[rstest]
-    fn test_p1(test_input: Vec<String>) {
-        let res = 0;
+    fn test_p1(test_input: Vec<u64>) {
+        let res = find_most_common(&test_input);
 
-        assert_eq!(res, 1);
+        assert_eq!(res, 186276);
     }
 
     #[rstest]
-    fn test_p1_full_input(puzzle_input: Vec<String>) {
-        let res = 0;
+    fn test_p1_full_input(puzzle_input: Vec<u64>) {
+        let res = find_most_common(&puzzle_input);
 
-        assert_eq!(res, 1);
+        assert_eq!(res, 20065374);
     }
 
     #[rstest]
-    fn test_p2(test_input: Vec<String>) {
-        let res = 0;
+    fn test_p2(test_input: Vec<u64>) {
+        let res = find_least_common(&test_input);
 
-        assert_eq!(res, 1);
+        assert_eq!(res, 193050);
     }
 
     #[rstest]
-    fn test_p2_full_input(puzzle_input: Vec<String>) {
-        let res = 0;
+    fn test_p2_full_input(puzzle_input: Vec<u64>) {
+        let res = find_least_common(&puzzle_input);
 
-        assert_eq!(res, 1);
+        assert_eq!(res, 226130328);
     }
 }

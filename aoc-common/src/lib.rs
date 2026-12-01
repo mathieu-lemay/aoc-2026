@@ -69,9 +69,8 @@ pub fn format_duration(nanos: u128) -> String {
     }
 }
 
-/// Parse a puzzle's input data provided as a multi line string. The input is dedented first, then
-/// the first and last lines are removed if they are empty.
-/// This is useful for providing test input as a string.
+/// Parse a puzzle's input data provided as a multi line string to a vector of strings.
+/// The input is dedented first, then the first and last lines are removed if they are empty.
 pub fn parse_test_input(input: &str) -> Vec<String> {
     dedent(input)
         .trim()
@@ -80,11 +79,27 @@ pub fn parse_test_input(input: &str) -> Vec<String> {
         .collect_vec()
 }
 
-/// Parse a puzzle's input data provided as a multi line string. The input is dedented first, then
-/// the first and last lines are removed if they are empty.
-/// This is useful for providing test input as a string.
+/// Parse a puzzle's input data provided as a multi line string to a single string.
+/// The input is dedented first, then the first and last lines are removed if they are empty.
 pub fn parse_test_input_as_string(input: &str) -> String {
     dedent(input).trim().to_owned()
+}
+
+/// Parse a puzzle's input data provided as a multi line string to a vector of integers.
+/// The input is dedented first, then the first and last lines are removed if they are empty.
+pub fn parse_test_input_as_int<
+    T: Add<Output = T> + Sub<Output = T> + Mul<Output = T> + Ord + FromStr,
+>(
+    input: &str,
+) -> Vec<T>
+where
+    <T as FromStr>::Err: Debug,
+{
+    dedent(input)
+        .trim()
+        .split('\n')
+        .map(|i| i.parse().unwrap())
+        .collect()
 }
 
 #[derive(Debug, Clone, Hash, Eq, PartialEq)]

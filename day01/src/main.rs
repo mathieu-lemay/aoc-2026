@@ -22,31 +22,30 @@ fn main() {
 
 #[tracing::instrument(skip_all)]
 fn solve(input: &[u64]) -> (impl Display, impl Display) {
-    let p1 = find_most_common(input);
-    let p2 = find_least_common(input);
+    let ordered = get_values_by_count(input);
+
+    let p1 = find_most_common(&ordered);
+    let p2 = find_least_common(&ordered);
 
     (p1, p2)
 }
 
-fn find_most_common(input: &[u64]) -> u64 {
+fn get_values_by_count(input: &[u64]) -> Vec<u64> {
     input
         .iter()
         .counts()
-        .iter()
-        .sorted_by(|a, b| Ord::cmp(a.1, b.1))
-        .rev()
-        .take(3)
-        .fold(1u64, |a, (&k, _)| a * k)
+        .into_iter()
+        .sorted_by(|a, b| Ord::cmp(&a.1, &b.1))
+        .map(|(k, _)| *k)
+        .collect_vec()
+}
+
+fn find_most_common(input: &[u64]) -> u64 {
+    input.iter().rev().take(3).product()
 }
 
 fn find_least_common(input: &[u64]) -> u64 {
-    input
-        .iter()
-        .counts()
-        .iter()
-        .sorted_by(|a, b| Ord::cmp(a.1, b.1))
-        .take(3)
-        .fold(1u64, |a, (&k, _)| a * k)
+    input.iter().take(3).product()
 }
 
 #[cfg(test)]
@@ -90,28 +89,32 @@ mod tests {
 
     #[rstest]
     fn test_p1(test_input: Vec<u64>) {
-        let res = find_most_common(&test_input);
+        let ordered = get_values_by_count(&test_input);
+        let res = find_most_common(&ordered);
 
         assert_eq!(res, 186276);
     }
 
     #[rstest]
     fn test_p1_full_input(puzzle_input: Vec<u64>) {
-        let res = find_most_common(&puzzle_input);
+        let ordered = get_values_by_count(&puzzle_input);
+        let res = find_most_common(&ordered);
 
         assert_eq!(res, 20065374);
     }
 
     #[rstest]
     fn test_p2(test_input: Vec<u64>) {
-        let res = find_least_common(&test_input);
+        let ordered = get_values_by_count(&test_input);
+        let res = find_least_common(&ordered);
 
         assert_eq!(res, 193050);
     }
 
     #[rstest]
     fn test_p2_full_input(puzzle_input: Vec<u64>) {
-        let res = find_least_common(&puzzle_input);
+        let ordered = get_values_by_count(&puzzle_input);
+        let res = find_least_common(&ordered);
 
         assert_eq!(res, 226130328);
     }

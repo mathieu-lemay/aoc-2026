@@ -1,16 +1,18 @@
 use std::fmt::Display;
 use std::time::Instant;
 
-use aoc_common::{format_duration, get_input, tracing_init};
+use aoc_common::{format_duration, get_input_as_string, tracing_init};
+
+const PATTERN: [char; 6] = ['r', 'o', 'y', 'g', 'b', 'v'];
 
 fn main() {
     tracing_init();
 
-    let input = get_input("day02.txt");
+    let input = get_input_as_string("day02.txt");
 
     let start = Instant::now();
 
-    let (r1, r2) = solve(input.as_slice());
+    let (r1, r2) = solve(&input);
 
     let t = start.elapsed().as_nanos();
 
@@ -20,55 +22,98 @@ fn main() {
 }
 
 #[tracing::instrument(skip_all)]
-fn solve(_input: &[String]) -> (impl Display, impl Display) {
-    let p1 = 0;
-    let p2 = 0;
+fn solve(input: &str) -> (impl Display, impl Display) {
+    let p1 = get_travel_distance(input);
+    let p2 = get_max_distance(input);
 
     (p1, p2)
 }
 
+#[tracing::instrument(skip_all)]
+fn get_travel_distance(program: &str) -> usize {
+    let mut dist = 0;
+    let mut pos = 0;
+
+    for i in program.chars() {
+        let next = PATTERN
+            .iter()
+            .position(|&c| c == i)
+            .expect("invalid instruction");
+
+        let step = if pos == next {
+            6
+        } else if next > pos {
+            next - pos
+        } else {
+            6 - (pos - next)
+        };
+
+        dist += step;
+        pos = next;
+    }
+
+    dist
+}
+
+#[tracing::instrument(skip_all)]
+fn get_max_distance(program: &str) -> usize {
+    let len = PATTERN.len();
+
+    let mut new_program = String::new();
+
+    for i in 0..len {
+        let instr = PATTERN[(len - i) % len];
+
+        let subp = program.chars().filter(|&c| c == instr).collect::<String>();
+
+        new_program += &subp;
+    }
+
+    get_travel_distance(&new_program)
+}
+
 #[cfg(test)]
 mod tests {
-    use aoc_common::parse_test_input;
+    use aoc_common::parse_test_input_as_string;
     use rstest::{fixture, rstest};
 
     use super::*;
 
     #[fixture]
-    fn test_input() -> Vec<String> {
-        parse_test_input("")
+    fn test_input() -> String {
+        parse_test_input_as_string("obbvb")
     }
 
     #[fixture]
-    fn puzzle_input() -> Vec<String> {
-        get_input("day02.txt")
+    fn puzzle_input() -> String {
+        get_input_as_string("day02.txt")
     }
 
     #[rstest]
-    fn test_p1(test_input: Vec<String>) {
-        let res = 0;
-
-        assert_eq!(res, 1);
+    #[case("obbvb", 16)]
+    #[case("roygbv", 11)]
+    #[case("vbgyor", 30)]
+    #[case("vvvvvv", 35)]
+    fn test_p1(#[case] program: &str, #[case] expected: usize) {
+        assert_eq!(get_travel_distance(program), expected);
     }
 
     #[rstest]
-    fn test_p1_full_input(puzzle_input: Vec<String>) {
-        let res = 0;
-
-        assert_eq!(res, 1);
+    fn test_p1_full_input(puzzle_input: String) {
+        assert_eq!(get_travel_distance(&puzzle_input), 3963);
     }
 
     #[rstest]
-    fn test_p2(test_input: Vec<String>) {
-        let res = 0;
-
-        assert_eq!(res, 1);
+    #[case("rybryb", 32)]
+    #[case("vrvbvg", 33)]
+    #[case("groovyyoyo", 55)]
+    #[case("roygbvroygbvroygbv", 103)]
+    fn test_p2(#[case] program: &str, #[case] expected: usize) {
+        assert_eq!(get_max_distance(program), expected);
     }
 
     #[rstest]
-    fn test_p2_full_input(puzzle_input: Vec<String>) {
-        let res = 0;
-
-        assert_eq!(res, 1);
+    fn test_p2_full_input(puzzle_input: String) {
+        assert_eq!(get_max_distance(&puzzle_input), 6427);
     }
 }

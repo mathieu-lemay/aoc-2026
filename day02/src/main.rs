@@ -40,13 +40,7 @@ fn get_travel_distance(program: &str) -> usize {
             .position(|&c| c == i)
             .expect("invalid instruction");
 
-        let step = if pos == next {
-            6
-        } else if next > pos {
-            next - pos
-        } else {
-            6 - (pos - next)
-        };
+        let step = get_step(pos, next);
 
         dist += step;
         pos = next;
@@ -59,17 +53,38 @@ fn get_travel_distance(program: &str) -> usize {
 fn get_max_distance(program: &str) -> usize {
     let len = PATTERN.len();
 
-    let mut new_program = String::new();
+    let mut dist = 0;
+    let mut pos = 0;
 
+    // Starting from the first char in the pattern, we loop from the end to find the next biggest
+    // step.
     for i in 0..len {
-        let instr = PATTERN[(len - i) % len];
+        let next = (len - i) % len;
+        let instr = PATTERN[next];
 
-        let subp = program.chars().filter(|&c| c == instr).collect::<String>();
+        let n = program.chars().filter(|&c| c == instr).count();
+        if n == 0 {
+            continue;
+        }
 
-        new_program += &subp;
+        dist += (n - 1) * 6;
+        dist += get_step(pos, next);
+
+        pos = next;
     }
 
-    get_travel_distance(&new_program)
+    dist
+}
+
+#[inline]
+fn get_step(pos: usize, next: usize) -> usize {
+    if pos == next {
+        6
+    } else if next > pos {
+        next - pos
+    } else {
+        6 - (pos - next)
+    }
 }
 
 #[cfg(test)]

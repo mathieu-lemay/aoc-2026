@@ -23,6 +23,17 @@ where
         self.values[pos.y][pos.x]
     }
 
+    pub fn try_get(&self, pos: &Point<usize>) -> Option<T> {
+        if pos.x >= self.width {
+            return None;
+        }
+        if pos.y >= self.height {
+            return None;
+        }
+
+        Some(self.values[pos.y][pos.x])
+    }
+
     pub fn get_above(&self, pos: &Point<usize>) -> Option<T> {
         if pos.y > 0 {
             Some(self.values[pos.y - 1][pos.x])

@@ -42,11 +42,10 @@ fn get_merged_instructions(input: &[String]) -> usize {
 }
 
 fn get_min_instructions(barcode: &str) -> usize {
+    debug!("Checking barcode: {}", barcode);
+
     if barcode.chars().filter(|&c| c != '?').counts().len() < 2 {
-        debug!(
-            barcode = barcode,
-            "At most 1 distinct non-placeholder color."
-        );
+        debug!("At most 1 distinct non-placeholder color.");
         return 1;
     }
 
@@ -55,28 +54,28 @@ fn get_min_instructions(barcode: &str) -> usize {
     for n in 2..max {
         let mut valid = true;
 
-        for idx in 0..n {
-            let counts = barcode
-                .chars()
-                .skip(idx)
-                .step_by(n)
-                .filter(|&c| c != '?')
-                .counts();
-            if counts.len() > 1 {
-                debug!(
-                    barcode = barcode,
-                    "With seq of {}, starting at {}, more than one distinct non-placeholder color found: {:?}.",
-                    n,
-                    idx,
-                    counts
-                );
-                valid = false;
-                break;
+        'outer: for idx in 0..n {
+            let mut it = barcode.chars().skip(idx).step_by(n).filter(|&c| c != '?');
+
+            let c = match it.next() {
+                Some(c) => c,
+                None => continue,
+            };
+
+            for nc in it {
+                if nc != c {
+                    debug!(
+                        "With seq of {}, starting at {}, more than one distinct non-placeholder color found.",
+                        n, idx,
+                    );
+                    valid = false;
+                    break 'outer;
+                }
             }
         }
 
         if valid {
-            debug!(barcode = barcode, "Can be printed with seq of {}.", n,);
+            debug!("Can be printed with seq of {}.", n,);
             return n;
         }
     }

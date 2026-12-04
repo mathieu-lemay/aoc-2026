@@ -3,6 +3,7 @@ use std::time::Instant;
 
 use aoc_common::grid::Grid;
 use aoc_common::{Point, format_duration, get_input, tracing_init};
+use tracing::debug;
 
 fn main() {
     tracing_init();
@@ -96,8 +97,52 @@ fn count_squares(grid: &Grid<Element>) -> u64 {
 }
 
 #[tracing::instrument(skip_all)]
-fn count_rotated_squares(_grid: &Grid<Element>) -> u64 {
-    todo!();
+fn count_rotated_squares(grid: &Grid<Element>) -> u64 {
+    let mut c = 0;
+
+    for y in 0..(grid.height - 1) {
+        for x in 0..(grid.width - 1) {
+            let p = Point::new(x, y);
+            let elem = grid.get(&p);
+            if elem != Element::Tree {
+                continue;
+            }
+
+            debug!("Found tree at {}", p);
+
+            for yp in y..(grid.height - 1) {
+                for xp in x..grid.width {
+                    let pp = Point::new(xp, yp);
+                    if pp == p {
+                        continue;
+                    }
+
+                    if grid.get(&pp) != Element::Tree {
+                        continue;
+                    }
+
+                    debug!("Found matching tree at {}", pp);
+
+                    let dx = xp - x;
+                    let dy = yp - y;
+
+                    if dy <= xp
+                        && grid.try_get(&Point::new(xp - dy, yp + dx)) != Some(Element::Tree)
+                    {
+                        continue;
+                    }
+
+                    if dy <= x && grid.try_get(&Point::new(x - dy, y + dx)) != Some(Element::Tree) {
+                        continue;
+                    }
+
+                    c += 1
+                }
+            }
+        }
+    }
+
+    c
 }
 
 #[cfg(test)]

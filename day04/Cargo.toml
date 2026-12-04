@@ -11,3 +11,4 @@ tracing = "0.1.43"
 
 [dev-dependencies]
 rstest = "0.26.1"
+tracing-test = "0.2.6"

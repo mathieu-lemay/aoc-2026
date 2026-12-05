@@ -33,10 +33,10 @@ fn solve(input: String) -> (impl Display, impl Display) {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Instruction {
-    Set(u16),
-    Mul(u16),
-    Div(u16),
-    Switch(u16, u16),
+    Set(u64),
+    Mul(u64),
+    Div(u64),
+    Switch(u64, u64),
     Oct,
     Bksp,
 }
@@ -59,7 +59,7 @@ fn parse_instruction(instr: &str) -> Result<Instruction, String> {
 
     if i.len() == 1 {
         return i
-            .parse::<u16>()
+            .parse::<u64>()
             .map(Instruction::Set)
             .map_err(|e| e.to_string());
     }
@@ -74,22 +74,22 @@ fn parse_instruction(instr: &str) -> Result<Instruction, String> {
 
     if let Some(s) = i.strip_prefix("*") {
         return s
-            .parse::<u16>()
+            .parse::<u64>()
             .map(Instruction::Mul)
             .map_err(|e| e.to_string());
     }
 
     if let Some(s) = i.strip_prefix("/") {
         return s
-            .parse::<u16>()
+            .parse::<u64>()
             .map(Instruction::Div)
             .map_err(|e| e.to_string());
     }
 
     if let Some((a, b)) = i.split_once("->") {
-        let a = a.parse::<u16>().map_err(|e| e.to_string())?;
+        let a = a.parse::<u64>().map_err(|e| e.to_string())?;
 
-        let b = b.parse::<u16>().map_err(|e| e.to_string())?;
+        let b = b.parse::<u64>().map_err(|e| e.to_string())?;
 
         return Ok(Instruction::Switch(a, b));
     }
@@ -105,52 +105,69 @@ fn get_sum_of_three_digit_values(instrs: &[Instruction]) -> u64 {
     for (a, b, c) in zipper {
         let seq = vec![a.clone(), b.clone(), c.clone()];
 
-        let n = execute_sequence(&seq) as u64;
+        let n = execute_sequence(&seq);
         values.insert(n);
     }
 
     values.iter().sum()
 }
 
-// FIXME: Handle unlimited button presses
 #[tracing::instrument(skip_all)]
 fn get_sum_of_four_digit_values(instrs: &[Instruction]) -> u64 {
     let mut values: HashSet<u64> = HashSet::new();
-    let zipper = iproduct!(instrs, instrs, instrs, instrs);
 
-    for (a, b, c, d) in zipper {
-        let seq = vec![a.clone(), b.clone(), c.clone(), d.clone()];
-
-        let n = execute_sequence(&seq) as u64;
-        values.insert(n);
+    for i in instrs {
+        exec(instrs, &mut values, i, 0);
     }
 
     values.iter().sum()
 }
 
-fn execute_sequence(instructions: &[Instruction]) -> u16 {
+fn exec(instrs: &[Instruction], values: &mut HashSet<u64>, i: &Instruction, acc: u64) {
+    values.insert(acc);
+
+    let n = execute_instruction(acc, i);
+    // We pressed a button.
+    //   Back to 0: No point in going on further with this sequence
+    //   Over 9999: The microwave keeps the current value, we can stop this sequence
+    if n == 0 || n > 9999 {
+        return;
+    }
+
+    // If we've already seen this value, it means we already visited that route. Stop here.
+    if values.contains(&(n)) {
+        return;
+    }
+
+    for i in instrs {
+        exec(instrs, values, i, n);
+    }
+}
+
+fn execute_sequence(instructions: &[Instruction]) -> u64 {
     let mut val = 0;
 
     for i in instructions {
-        let new = match i {
-            Instruction::Set(n) => val * 10 + n,
-            Instruction::Mul(n) => val * n,
-            Instruction::Div(n) => val / n,
-            Instruction::Switch(a, b) => val
-                .to_string()
-                .replace(&a.to_string(), &b.to_string())
-                .parse()
-                .unwrap(),
-            Instruction::Oct => format!("{:o}", val).parse::<u16>().unwrap(),
-            Instruction::Bksp => val / 10,
-        };
-
-        if new < 10000 {
-            val = new
-        }
+        val = execute_instruction(val, i);
     }
 
     val
+}
+
+#[inline]
+fn execute_instruction(v: u64, i: &Instruction) -> u64 {
+    match i {
+        Instruction::Set(n) => v * 10 + *n,
+        Instruction::Mul(n) => v * *n,
+        Instruction::Div(n) => v / *n,
+        Instruction::Switch(a, b) => v
+            .to_string()
+            .replace(&a.to_string(), &b.to_string())
+            .parse()
+            .unwrap(),
+        Instruction::Oct => format!("{:o}", v).parse::<u64>().unwrap(),
+        Instruction::Bksp => v / 10,
+    }
 }
 
 #[cfg(test)]
@@ -208,7 +225,7 @@ mod tests {
     #[case("[9] [9] [*9]", 891)]
     #[case("[9] [9] [9]", 999)]
     #[traced_test]
-    fn test_execute_sequence(#[case] input: &str, #[case] expected: u16) {
+    fn test_execute_sequence(#[case] input: &str, #[case] expected: u64) {
         let instrs = parse_instructions(input).unwrap();
         let res = execute_sequence(&instrs);
 
@@ -244,6 +261,6 @@ mod tests {
         let instrs = parse_instructions(&puzzle_input).unwrap();
         let res = get_sum_of_four_digit_values(&instrs);
 
-        assert_eq!(res, 1);
+        assert_eq!(res, 38828852);
     }
 }

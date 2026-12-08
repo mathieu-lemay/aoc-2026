@@ -110,6 +110,7 @@ dependencies = [
  "itertools",
  "rstest",
  "tracing",
+ "tracing-test",
 ]
 
 [[package]]
